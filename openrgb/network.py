@@ -194,6 +194,19 @@ class NetworkClient:
                     self.lock.release()
                 self.callback(device_id, packet_type, idata)
 
+            else:
+                # A packet type this client does not handle (e.g. one a newer
+                # server sends on its own). Drop its payload and keep reading
+                # for the reply to the pending request.
+                try:
+                    data = bytes()
+                    while len(data) < packet_size:
+                        data += self.sock.recv(packet_size - len(data))
+                except utils.CONNECTION_ERRORS as e:
+                    self.stop_connection()
+                    raise utils.OpenRGBDisconnected() from e
+                self.read()
+
     def requestDeviceData(self, device: int):
         '''
         Sends the request for a device's data
